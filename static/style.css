@@ -1,0 +1,177 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #ffffff;
+    color: #333;
+    min-height: 100vh;
+    position: relative;
+}
+body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-image: url('https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=1600');
+    background-size: cover;
+    background-position: center;
+    opacity: 0.35;
+    z-index: -1;
+}
+.container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 30px 20px;
+}
+h1 {
+    text-align: center;
+    color: #2c3e50;
+    margin-bottom: 10px;
+    font-size: 2.2em;
+}
+.subtitle {
+    text-align: center;
+    color: #7f8c8d;
+    margin-bottom: 30px;
+    font-size: 1.1em;
+}
+.card {
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 16px;
+    padding: 30px;
+    margin-bottom: 25px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    border: 1px solid rgba(0,0,0,0.05);
+}
+.form-group {
+    margin-bottom: 20px;
+}
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #2c3e50;
+}
+input[type="text"],
+input[type="number"],
+select {
+    width: 100%;
+    padding: 12px 15px;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 15px;
+    transition: border-color 0.3s;
+}
+input:focus, select:focus {
+    outline: none;
+    border-color: #3498db;
+}
+.radio-group, .checkbox-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 5px;
+}
+.radio-item, .checkbox-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+input[type="radio"], input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+}
+.excursions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+}
+button[type="submit"] {
+    background: linear-gradient(135deg, #3498db, #2980b9);
+    color: white;
+    border: none;
+    padding: 15px 40px;
+    font-size: 17px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: block;
+    margin: 30px auto 0;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+button[type="submit"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(52, 152, 219, 0.4);
+}
+.error {
+    background: #fee;
+    border: 1px solid #e74c3c;
+    color: #c0392b;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+.budget-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+}
+.budget-table th, .budget-table td {
+    padding: 14px 15px;
+    text-align: left;
+    border-bottom: 1px solid #eee;
+}
+.budget-table th {
+    background: #f8f9fa;
+    font-weight: 600;
+    color: #2c3e50;
+}
+.budget-table tr:hover {
+    background: #f8f9fa;
+}
+.budget-table .amount {
+    text-align: right;
+    font-weight: 600;
+    color: #2c3e50;
+}
+.budget-table .total-row {
+    background: #e8f4f8;
+    font-size: 1.1em;
+}
+.budget-table .total-row td {
+    font-weight: 700;
+    color: #2980b9;
+}
+.chart-container {
+    max-width: 400px;
+    margin: 30px auto;
+}
+.notes {
+    background: #f8f9fa;
+    padding: 20px;
+    border-radius: 10px;
+    border-left: 4px solid #3498db;
+    margin: 20px 0;
+}
+.notes h3 {
+    margin-bottom: 10px;
+    color: #2c3e50;
+}
+.copy-btn {
+    background: #27ae60;
+    color: white;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 15px;
+    margin-top: 20px;
+    transition: background 0.2s;
+}
+.copy-btn:hover { background: #219a52; }
+.two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+@media (max-width: 768px) {
+    .two-col { grid-template-columns: 1fr; }
+    .excursions-grid { grid-template-columns: 1fr; }
+}

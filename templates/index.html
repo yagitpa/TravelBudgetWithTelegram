@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Расчёт бюджета путешествия</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Расчёт бюджета путешествия</h1>
+        <p class="subtitle">Узнайте стоимость вашей поездки в Европу</p>
+        
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+        
+        <div class="card">
+            <form method="POST" action="/calculate">
+                <div class="two-col">
+                    <div class="form-group">
+                        <label>Город проживания</label>
+                        <input type="text" name="city" required placeholder="Например: Москва"
+                               value="{{ form_data.city if form_data else '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Сезон</label>
+                        <select name="season" required>
+                            <option value="">Выберите сезон</option>
+                            {% for key, label in seasons %}
+                            <option value="{{ key }}" {% if form_data and form_data.season == key %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="two-col">
+                    <div class="form-group">
+                        <label>Направление</label>
+                        <select name="direction" id="direction" required onchange="updateExcursions()">
+                            <option value="">Выберите город</option>
+                            {% for d in directions %}
+                            <option value="{{ d }}" {% if form_data and form_data.direction == d %}selected{% endif %}>{{ d }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Способ перемещения</label>
+                        <div class="radio-group">
+                            {% for t in transport %}
+                            <div class="radio-item">
+                                <input type="radio" name="transport" value="{{ t }}" id="transport_{{ loop.index }}"
+                                       {% if form_data and form_data.transport == t %}checked{% elif not form_data and loop.first %}checked{% endif %}>
+                                <label for="transport_{{ loop.index }}">{{ t }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="two-col">
+                    <div class="form-group">
+                        <label>Количество человек</label>
+                        <input type="number" name="people" min="1" max="20" required
+                               value="{{ form_data.people if form_data else 2 }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Категория отеля</label>
+                        <div class="radio-group">
+                            {% for s in hotel_stars %}
+                            <div class="radio-item">
+                                <input type="radio" name="hotel_stars" value="{{ s }}" id="hotel_{{ loop.index }}"
+                                       {% if form_data and form_data.hotel_stars == s %}checked{% elif not form_data and loop.first %}checked{% endif %}>
+                                <label for="hotel_{{ loop.index }}">{{ s }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="two-col">
+                    <div class="form-group">
+                        <label>Количество дней</label>
+                        <input type="number" name="days" min="1" max="90" required
+                               value="{{ form_data.days if form_data else 7 }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Процент на непредвиденные расходы (%)</label>
+                        <input type="number" name="contingency_percent" min="0" max="100"
+                               value="{{ form_data.contingency_percent if form_data else 20 }}">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Экскурсии</label>
+                    <div class="excursions-grid" id="excursions-container">
+                        <p style="color:#999; grid-column:1/-1;">Сначала выберите направление</p>
+                    </div>
+                </div>
+                
+                <button type="submit">Рассчитать бюджет</button>
+            </form>
+        </div>
+        
+        {% if budget %}
+        <div class="card">
+            <h2 style="text-align:center; margin-bottom:20px;">Результаты расчёта</h2>
+            <table class="budget-table">
+                <thead>
+                    <tr>
+                        <th>Статья расходов</th>
+                        <th style="text-align:right;">Сумма (руб)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Перелёт / Поезд</td>
+                        <td class="amount">{{ "{:,.0f}".format(budget.flights_or_train) }} руб. ({{ "{:,.0f}".format(budget_eur.flights_or_train) }} €)</td>
+                    </tr>
+                    <tr>
+                        <td>Отель ({{ form_data.hotel_stars if form_data else '' }})</td>
+                        <td class="amount">{{ "{:,.0f}".format(budget.hotel) }} руб. ({{ "{:,.0f}".format(budget_eur.hotel) }} €)</td>
+                    </tr>
+                    <tr>
+                        <td>Экскурсии</td>
+                        <td class="amount">{{ "{:,.0f}".format(budget.excursions) }} руб. ({{ "{:,.0f}".format(budget_eur.excursions) }} €)</td>
+                    </tr>
+                    <tr>
+                        <td>Питание</td>
+                        <td class="amount">{{ "{:,.0f}".format(budget.food) }} руб. ({{ "{:,.0f}".format(budget_eur.food) }} €)</td>
+                    </tr>
+                    <tr>
+                        <td>Местный транспорт</td>
+                        <td class="amount">{{ "{:,.0f}".format(budget.local_transport) }} руб. ({{ "{:,.0f}".format(budget_eur.local_transport) }} €)</td>
+                    </tr>
+                    <tr>
+                        <td>Страховка (на {{ form_data.people if form_data else 1 }} чел.)</td>
+                        <td class="amount">{{ "{:,.0f}".format(budget.insurance) }} руб. ({{ "{:,.0f}".format(budget_eur.insurance) }} €)</td>
+                    </tr>
+                    <tr>
+                        <td>Непредвиденные расходы</td>
+                        <td class="amount">{{ "{:,.0f}".format(budget.contingency) }} руб. ({{ "{:,.0f}".format(budget_eur.contingency) }} €)</td>
+                    </tr>
+                    <tr class="total-row">
+                        <td>ИТОГО</td>
+                        <td class="amount">{{ "{:,.0f}".format(budget.total) }} руб. ({{ "{:,.0f}".format(budget_eur.total) }} €)</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <div class="chart-container">
+                <canvas id="budgetChart"></canvas>
+            </div>
+            
+            <div class="notes">
+                <h3>Примечания</h3>
+                <p>{{ budget.notes }}</p>
+            </div>
+            
+            <button class="copy-btn" onclick="copyBudget()">Скопировать бюджет</button>
+            
+            <div class="post-section" style="margin-top: 30px;">
+                <h3 style="margin-bottom: 15px;">Публикация в Telegram</h3>
+                <div id="post-editor">
+                    <textarea id="post-content" style="width: 100%; height: 200px; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; font-family: monospace; margin-bottom: 15px;">{{ telegram_post if telegram_post else '' }}</textarea>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button class="copy-btn" onclick="copyPost()">Скопировать пост</button>
+                        <button class="copy-btn" onclick="publishPost()" style="background: #e74c3c;">Опубликовать</button>
+                    </div>
+                </div>
+                
+                <div id="favorites-section" style="margin-top: 30px; display: none;">
+                    <h4>Избранное</h4>
+                    <div id="favorites-list"></div>
+                </div>
+                
+                <div id="scheduled-section" style="margin-top: 30px; display: none;">
+                    <h4>Запланировано</h4>
+                    <div id="scheduled-list"></div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <script>
+        const excursionsData = {{ excursions_json | safe }};
+        const selectedExcursions = {{ selected_excursions | tojson | safe }} || [];
+        
+        function updateExcursions() {
+            const direction = document.getElementById('direction').value;
+            const container = document.getElementById('excursions-container');
+            
+            if (!direction || !excursionsData[direction]) {
+                container.innerHTML = '<p style="color:#999; grid-column:1/-1;">Сначала выберите направление</p>';
+                return;
+            }
+            
+            const excursions = excursionsData[direction];
+            container.innerHTML = excursions.map((exc, idx) => `
+                <div class="checkbox-item">
+                    <input type="checkbox" name="excursions" value="${exc}" id="exc_${idx}"
+                           ${selectedExcursions.includes(exc) ? 'checked' : ''}>
+                    <label for="exc_${idx}">${exc}</label>
+                </div>
+            `).join('');
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(updateExcursions, 100);
+        });
+        
+        {% if chart_data %}
+        const chartData = {{ chart_data | tojson | safe }};
+        if (chartData && chartData.labels && chartData.labels.length > 0) {
+            const ctx = document.getElementById('budgetChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: chartData.labels,
+                    datasets: [{
+                        data: chartData.values,
+                        backgroundColor: [
+                            '#3498db', '#2ecc71', '#e74c3c', '#f39c12',
+                            '#9b59b6', '#1abc9c', '#e67e22'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.parsed;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percent = ((value / total) * 100).toFixed(1);
+                                    return `${context.label}: ${value.toLocaleString()} руб. (${percent}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        {% endif %}
+        
+        function copyBudget() {
+            const text = {{ summary_text | tojson if summary_text else '""' }};
+            navigator.clipboard.writeText(text).then(function() {
+                const btn = document.querySelector('.copy-btn');
+                const original = btn.textContent;
+                btn.textContent = 'Скопировано!';
+                setTimeout(() => { btn.textContent = original; }, 2000);
+            }).catch(function() {
+                alert('Не удалось скопировать. Скопируйте текст вручную.');
+            });
+        }
+        
+        // Telegram Post Management
+        let currentPostContent = {{ telegram_post | tojson | safe if telegram_post else '""' }};
+        
+        function copyPost() {
+            if (!currentPostContent) {
+                alert('Пост пустой!');
+                return;
+            }
+            navigator.clipboard.writeText(currentPostContent).then(function() {
+                alert('Пост скопирован!');
+            });
+        }
+        
+        async function publishPost() {
+            if (!currentPostContent) {
+                alert('Сначала рассчитайте бюджет!');
+                return;
+            }
+            
+            try {
+                const configRes = await fetch('/check_telegram_config');
+                const config = await configRes.json();
+                
+                if (!config.configured) {
+                    alert('Ошибка: Токен бота или ID канала не настроены. Проверьте config.py');
+                    return;
+                }
+                
+                const res = await fetch('/publish_post', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: new URLSearchParams({post_content: currentPostContent})
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    alert('Пост успешно опубликован в Telegram!');
+                    // Clear post section after successful publication
+                    currentPostContent = "";
+                    document.getElementById('post-content').value = "";
+                } else {
+                    alert('Ошибка публикации: ' + data.error);
+                }
+            } catch (error) {
+                alert('Произошла ошибка: ' + error.message);
+            }
+        }
+        
+        // Load favorites and scheduled on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(updateExcursions, 100);
+            // Load favorites and scheduled only if we have budget data
+            if ({{ 'true' if budget else 'false' }}) {
+                loadFavorites();
+                loadScheduled();
+            }
+        });
+    </script>
+</body>
+</html>
